@@ -1,4 +1,5 @@
 import re
+import pandas as pd
 from datetime import datetime
 from rich.panel import Panel
 from rich.text import Text
@@ -16,6 +17,10 @@ LANGUAGES = {
         "start_date_gt_end": "Başlangıç tarihi, bitiş tarihinden sonra olamaz!",
         "webdriver_version_mismatch": "WebDriver sürüm uyumsuzluğu: {}. Lütfen Chrome veya WebDriver'ı güncellemeyi deneyin.",
         "webdriver_setup_failed": "WebDriver kurulumu başarısız oldu: {}. Lütfen Google Chrome'un kurulu ve WebDriver sürümünüzle uyumlu olduğundan emin olun.",
+        "dropdown_error": "Dropdown seçim hatası: {}",
+        "processing_date": "{} tarihi işleniyor...",
+        "date_skipped": "{} için veri yok, atlandı.",
+        "date_done": "{} tamamlandı.",
     },
     "en": {
         "browser_minimized": "Browser minimized! Please do not close it. The process will continue in the background. You will get a notification when it finishes.",
@@ -29,6 +34,10 @@ LANGUAGES = {
         "start_date_gt_end": "Start date cannot be after end date!",
         "webdriver_version_mismatch": "WebDriver version mismatch: {}. Please try updating Chrome or WebDriver.",
         "webdriver_setup_failed": "WebDriver setup failed: {}. Please ensure Google Chrome is installed and compatible with the WebDriver version.",
+        "dropdown_error": "Dropdown selection error: {}",
+        "processing_date": "Processing date {}...",
+        "date_skipped": "No data for {}, skipped.",
+        "date_done": "{} completed.",
     }
 }
 
@@ -73,10 +82,31 @@ def print_rich_panel(console, message, lang, style="bold yellow", title_key="inf
     console.print(panel)
 
 def fix_date(val):
-    if isinstance(val, str) and re.match(r"\d{2}\.\d{2}\.\d{4}", val):
-        return val
-    elif isinstance(val, (int, float, str)) and len(str(int(float(val)))) == 8:
-        s = str(int(float(val)))
+    s = str(val).strip()
+
+    if s == "" or s.lower() in {"nan", "none"}:
+        return pd.NaT
+
+    if re.fullmatch(r"\d{2}\.\d{2}\.\d{4}", s):
+        return s
+
+    m = re.fullmatch(r"(\d{1,2})[./](\d{1,2})[./](\d{2,4})", s)
+    if m:
+        d, mo, y = m.groups()
+        d, mo = int(d), int(mo)
+        y = int(y) if len(y) == 4 else int(f"20{int(y):02d}")
+        return f"{d:02d}.{mo:02d}.{y:04d}"
+
+    if s.isdigit() and 5 <= len(s) <= 8:
+        s = s.zfill(8)
         return f"{s[:2]}.{s[2:4]}.{s[4:]}"
-    else:
-        return str(val)
+
+    try:
+        n = int(float(s))
+        s = str(n).zfill(8)
+        if len(s) == 8:
+            return f"{s[:2]}.{s[2:4]}.{s[4:]}"
+    except Exception:
+        pass
+
+    return s

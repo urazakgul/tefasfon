@@ -1,4 +1,4 @@
-# tefasfon v0.1.0
+# tefasfon v0.2.0
 
 ## Türkçe tercih edenler için:
 
@@ -31,7 +31,7 @@ pip install tefasfon
 Belirli bir versiyonu yüklemek için:
 
 ```bash
-pip install tefasfon==0.1.0
+pip install tefasfon==0.2.0
 ```
 
 Yüklü versiyonu görüntülemek için:
@@ -91,6 +91,13 @@ df = fetch_tefas_data(
 
 ## Sürüm Notları
 
+### v0.2.0 - 05/09/2025
+
+* Veri bulunmadığında güvenli dönüş sağlandı.
+* WebDriver/TFLite logları kaldırıldı.
+* Gün bazında ilerleme panelleri eklendi.
+* Açılır menü hata mesajı yerelleştirildi.
+
 ### v0.1.0 - 20/07/2025
 
 * İlk sürüm yayınlandı.
@@ -128,7 +135,7 @@ pip install tefasfon
 To install a specific version:
 
 ```bash
-pip install tefasfon==0.1.0
+pip install tefasfon==0.2.0
 ```
 
 To check the installed version:
@@ -187,6 +194,13 @@ df = fetch_tefas_data(
 * For any issues or suggestions, please open a new topic in the "Issue" section of the GitHub repository: [GitHub Issues](https://github.com/urazakgul/tefasfon/issues)
 
 ## Release Notes
+
+### v0.2.0 - 05/09/2025
+
+* Safe return when no data.
+* Suppressed WebDriver/TFLite logs.
+* Added per-date progress panels.
+* Localized dropdown error message.
 
 ### v0.1.0 - 20/07/2025
 

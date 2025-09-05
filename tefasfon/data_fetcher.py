@@ -72,8 +72,17 @@ def fetch_tefas_data(
     all_rows = []
     columns = None
     current_date = start_date_dt
+
     while current_date <= end_date_dt:
         date_str = current_date.strftime("%d.%m.%Y")
+
+        print_rich_panel(
+            console,
+            get_localized_message("processing_date", lang, date_str),
+            lang,
+            style="bold yellow"
+        )
+
         start_date_input = driver.find_element(By.ID, "TextBoxStartDate")
         start_date_input.clear()
         start_date_input.send_keys(date_str)
@@ -84,45 +93,75 @@ def fetch_tefas_data(
         view_button.click()
         time.sleep(wait_seconds)
 
+        table_element = driver.find_element(By.ID, tab_params["table_id"])
+        table_html = table_element.get_attribute("outerHTML")
+        if ("dataTables_empty" in table_html) or ("Tabloda herhangi bir veri mevcut değil" in table_html):
+            print_rich_panel(
+                console,
+                get_localized_message("date_skipped", lang, date_str),
+                lang,
+                style="magenta"
+            )
+            current_date += timedelta(days=1)
+            continue
+
         try:
             select_element = driver.find_element(By.NAME, tab_params["dropdown_name"])
             select_box = Select(select_element)
-            max_option = max([int(option.text) for option in select_box.options if option.text.isdigit()])
+            max_option = max(int(option.text) for option in select_box.options if option.text.isdigit())
             select_box.select_by_visible_text(str(max_option))
             time.sleep(wait_seconds)
         except Exception as e:
-            print(f"Dropdown selection error: {e}")
+            print(get_localized_message("dropdown_error", lang, e))
 
         while True:
             table_element = driver.find_element(By.ID, tab_params["table_id"])
             table_html = table_element.get_attribute("outerHTML")
             page_df = pd.read_html(StringIO(table_html), decimal=',', thousands='.')[0]
+
             if "Tarih" in page_df.columns:
                 page_df["Tarih"] = page_df["Tarih"].apply(fix_date)
+
             if columns is None:
                 columns = page_df.columns.tolist()
+
             all_rows.extend(page_df.values.tolist())
+
             try:
                 next_button = driver.find_element(By.ID, tab_params["next_button_id"])
-            except:
+            except Exception:
                 break
+
             if "disabled" in next_button.get_attribute("class"):
                 break
             if not (next_button.is_displayed() and next_button.is_enabled()):
                 break
+
             try:
                 next_button.click()
                 time.sleep(wait_seconds)
             except ElementClickInterceptedException:
                 break
-            time.sleep(wait_seconds)
+
+        print_rich_panel(
+            console,
+            get_localized_message("date_done", lang, date_str),
+            lang,
+            style="green"
+        )
         current_date += timedelta(days=1)
 
-    final_df = pd.DataFrame(all_rows, columns=columns)
+    if not all_rows or columns is None:
+        final_df = pd.DataFrame()
+    else:
+        final_df = pd.DataFrame(all_rows, columns=columns)
+
     print_rich_panel(console, get_localized_message("rows_fetched", lang, final_df.shape[0]), lang, style="green")
-    if save_to_excel:
+
+    if save_to_excel and not final_df.empty:
         final_df.to_excel(excel_filename, index=False)
         print_rich_panel(console, get_localized_message("saved_excel", lang, excel_filename), lang, style="bold cyan")
+
     print_rich_panel(console, get_localized_message("all_done", lang), lang, style="bold green")
     driver.quit()
     return final_df
