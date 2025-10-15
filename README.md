@@ -1,4 +1,4 @@
-# tefasfon v0.2.0
+# tefasfon v0.3.0
 
 ## Türkçe tercih edenler için:
 
@@ -31,7 +31,7 @@ pip install tefasfon
 Belirli bir versiyonu yüklemek için:
 
 ```bash
-pip install tefasfon==0.2.0
+pip install tefasfon==0.3.0
 ```
 
 Yüklü versiyonu görüntülemek için:
@@ -59,6 +59,8 @@ Parametreler:
   * 1: Portföy Dağılımı
 * `start_date` (str): Başlangıç tarihi, 'gg.aa.yyyy' formatında (örn. '17.07.2025')
 * `end_date` (str): Bitiş tarihi, 'gg.aa.yyyy' formatında (örn. '18.07.2025')
+* `fund_codes` (list | None): "Fon Kodu" sütununda tam eşleşme için kod listesi (opsiyonel)
+* `fund_title_contains` (list | None): "Fon Adı" sütununda kısmi arama için terim listesi (opsiyonel)
 * `lang` (str): "tr" veya "en" (varsayılan "tr")
 * `save_to_excel` (bool): True verilirse, Excel dosyasına kaydeder (varsayılan: False)
 * `wait_seconds` (int): Web işlemleri arası bekleme süresi (varsayılan: 3)
@@ -80,6 +82,26 @@ df = fetch_tefas_data(
     lang="tr",
     save_to_excel=True
 )
+
+df_codes = fetch_tefas_data(
+    fund_type_code=0,
+    tab_code=0,
+    start_date="17.07.2025",
+    end_date="18.07.2025",
+    fund_codes=["ABC", "XYZ"], # Fon kodu değerleri
+    lang="tr",
+    save_to_excel=False
+)
+
+df_title = fetch_tefas_data(
+    fund_type_code=0,
+    tab_code=0,
+    start_date="17.07.2025",
+    end_date="18.07.2025",
+    fund_title_contains=["Altın", "Teknoloji"], # Ünvan içinde geçen terimler
+    lang="tr",
+    save_to_excel=False
+)
 ```
 
 ## Notlar
@@ -90,6 +112,11 @@ df = fetch_tefas_data(
 * Herhangi bir sorun veya öneride lütfen GitHub reposundaki "Issue" bölümünden yeni bir konu açarak bildirim sağlayın: [GitHub Issues](https://github.com/urazakgul/tefasfon/issues)
 
 ## Sürüm Notları
+
+### v0.3.0 - 15/10/2025
+
+* `fund_codes` parametresi ile "Fon Kodu" üzerinden tam eşleşme filtresi eklendi.
+* `fund_title_contains` parametresi ile "Fon Adı" içinde kısmi arama filtresi eklendi.
 
 ### v0.2.0 - 05/09/2025
 
@@ -135,7 +162,7 @@ pip install tefasfon
 To install a specific version:
 
 ```bash
-pip install tefasfon==0.2.0
+pip install tefasfon==0.3.0
 ```
 
 To check the installed version:
@@ -163,6 +190,8 @@ Parameters:
   * 1: Portfolio Breakdown
 * `start_date` (str): Start date, in 'dd.mm.yyyy' format (e.g. '17.07.2025')
 * `end_date` (str): End date, in 'dd.mm.yyyy' format (e.g. '18.07.2025')
+* `fund_codes` (list | None): List of codes for exact matching in the "Fund Code" column (optional)
+* `fund_title_contains` (list | None): List of terms for substring matching in the "Fund Title" column (optional)
 * `lang` (str): "tr" or "en" (default "tr")
 * `save_to_excel` (bool): If True, saves the result to an Excel file (default: False)
 * `wait_seconds` (int): Wait time between web actions (default: 3)
@@ -184,6 +213,26 @@ df = fetch_tefas_data(
     lang="en",
     save_to_excel=True
 )
+
+df_codes = fetch_tefas_data(
+    fund_type_code=0,
+    tab_code=0,
+    start_date="17.07.2025",
+    end_date="18.07.2025",
+    fund_codes=["ABC", "XYZ"], # Fund code values
+    lang="en",
+    save_to_excel=False
+)
+
+df_title = fetch_tefas_data(
+    fund_type_code=0,
+    tab_code=0,
+    start_date="17.07.2025",
+    end_date="18.07.2025",
+    fund_title_contains=["Gold", "Technology"], # Terms contained in the fund title
+    lang="en",
+    save_to_excel=False
+)
 ```
 
 ## Notes
@@ -194,6 +243,11 @@ df = fetch_tefas_data(
 * For any issues or suggestions, please open a new topic in the "Issue" section of the GitHub repository: [GitHub Issues](https://github.com/urazakgul/tefasfon/issues)
 
 ## Release Notes
+
+### v0.3.0 - 15/10/2025
+
+* Added exact-match filtering on "Fund Code" via the `fund_codes` parameter.
+* Added substring filtering on "Fund Title" via the `fund_title_contains` parameter.
 
 ### v0.2.0 - 05/09/2025
 

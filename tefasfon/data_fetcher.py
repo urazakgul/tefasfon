@@ -22,6 +22,8 @@ def fetch_tefas_data(
     tab_code: int,
     start_date: str,
     end_date: str,
+    fund_codes: list = None,
+    fund_title_contains: list = None,
     lang: str = "tr",
     save_to_excel: bool = False,
     wait_seconds: int = 3
@@ -155,6 +157,23 @@ def fetch_tefas_data(
         final_df = pd.DataFrame()
     else:
         final_df = pd.DataFrame(all_rows, columns=columns)
+
+    if fund_codes and not final_df.empty:
+        possible_cols = [c for c in final_df.columns if ("fon kodu" in c.lower())]
+        if possible_cols:
+            fund_col = possible_cols[0]
+            final_df = final_df[final_df[fund_col].isin(fund_codes)]
+
+    if fund_title_contains and not final_df.empty:
+        possible_title_cols = [c for c in final_df.columns if ("fon adı" in c.lower()) or ("fon adi" in c.lower())]
+        if possible_title_cols:
+            title_col = possible_title_cols[0]
+            mask = pd.Series(False, index=final_df.index)
+            for term in fund_title_contains:
+                term = (str(term) if term is not None else "").strip()
+                if term:
+                    mask |= final_df[title_col].astype(str).str.contains(term, case=False, regex=False, na=False)
+            final_df = final_df[mask]
 
     print_rich_panel(console, get_localized_message("rows_fetched", lang, final_df.shape[0]), lang, style="green")
 
