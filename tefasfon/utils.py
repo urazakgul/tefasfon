@@ -21,6 +21,7 @@ LANGUAGES = {
         "processing_date": "{} tarihi işleniyor...",
         "date_skipped": "{} için veri yok, atlandı.",
         "date_done": "{} tamamlandı.",
+        "required_columns_missing": "Gerekli kolonlar yok: '{}', '{}'",
     },
     "en": {
         "browser_minimized": "Browser minimized! Please do not close it. The process will continue in the background. You will get a notification when it finishes.",
@@ -38,8 +39,36 @@ LANGUAGES = {
         "processing_date": "Processing date {}...",
         "date_skipped": "No data for {}, skipped.",
         "date_done": "{} completed.",
+        "required_columns_missing": "Required columns are missing: '{}', '{}'",
     }
 }
+
+METRIC_LABELS = {
+    "tr": {
+        "obs": "Gözlem",
+        "cumulative_return": "Kümülatif Getiri",
+        "annualized_return": "Yıllık Getiri",
+        "annualized_volatility": "Yıllık Volatilite",
+        "sharpe_ratio": "Sharpe",
+    },
+    "en": {
+        "obs": "Observations",
+        "cumulative_return": "Cumulative Return",
+        "annualized_return": "Annualized Return",
+        "annualized_volatility": "Annualized Volatility",
+        "sharpe_ratio": "Sharpe Ratio",
+    },
+}
+RET_NAME = {"tr": "getiri", "en": "return"}
+
+def normalize_lang(lang: str) -> str:
+    return "tr" if str(lang).lower().startswith("tr") else "en"
+
+def get_metric_labels(lang: str) -> dict:
+    return METRIC_LABELS[normalize_lang(lang)]
+
+def is_dayfirst(lang: str) -> bool:
+    return normalize_lang(lang) == "tr"
 
 FUND_TYPE_CODES = {
     0: "securities_mutuals",

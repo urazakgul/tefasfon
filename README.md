@@ -1,4 +1,4 @@
-# tefasfon v0.3.0
+# tefasfon v0.4.0
 
 ## Türkçe tercih edenler için:
 
@@ -6,16 +6,20 @@
 
 ## Açıklama
 
-`tefasfon`, Türkiye Elektronik Fon Alım Satım Platformu'nun (TEFAS) resmi web sitesinde yayımlanan yatırım fonu ve emeklilik fonu verilerini programatik olarak çekmenizi sağlayan bir Python kütüphanesidir. Kütüphane, fon türü ve tarih aralığı seçimiyle esnek veri çekimi sunar. Mesajlar ve hata bildirimleri Türkçe/İngilizce desteklidir; çıktı doğrudan kullanıma hazır pandas DataFrame olarak döner ve isteğe bağlı olarak Excel dosyasına kaydedilebilir.
+`tefasfon`, Türkiye Elektronik Fon Alım Satım Platformu (TEFAS) sitesinde yayımlanan yatırım/emeklilik fonu verilerinin çekilmesini ve analiz edilmesini sağlayan bir Python kütüphanesidir.
+
+* Web'den tarih aralığı ve fon türüne göre veri çeker.
+* Çekilen fiyat verileri üzerinden kümülatif getiri, yıllık getiri, yıllık volatilite ve Sharpe oranı gibi metrikleri hesaplar.
+* Mesajlar Türkçe/İngilizce desteklidir; çıktılar doğrudan `pandas.DataFrame` olarak döner.
 
 ## Özellikler
 
-* İstenilen tarih aralığında ve fon türüne göre TEFAS verilerini hızlıca çekebilirsiniz.
-* Fon bilgisi veya portföy dağılımı (iki farklı sekme) için veri alabilirsiniz.
-* Mesajlar ve hata uyarıları Türkçe/İngilizce gösterilir.
-* Kolay kullanım, çıktı olarak doğrudan `pandas.DataFrame` döner.
-* Çekilen verileri opsiyonel olarak Excel dosyasına kaydedebilirsiniz.
-* Selenium ile gerçek tarayıcı üzerinden veriler alınır, böylece web arayüzündeki tüm güncel verilere ulaşabilirsiniz.
+* Seçilen tarih aralığında ve fon türünde veri çekimi
+* "Genel Bilgiler" veya "Portföy Dağılımı" sekmesi
+* İsteğe bağlı Excel'e kaydetme
+* Türkçe/İngilizce bilgi ve hata mesajları
+* Basit veya logaritmik getiri ile performans analizi
+* Selenium + ChromeDriver ile canlı web verisine erişim
 
 ## Kurulum
 
@@ -31,7 +35,7 @@ pip install tefasfon
 Belirli bir versiyonu yüklemek için:
 
 ```bash
-pip install tefasfon==0.3.0
+pip install tefasfon==0.4.0
 ```
 
 Yüklü versiyonu görüntülemek için:
@@ -61,9 +65,9 @@ Parametreler:
 * `end_date` (str): Bitiş tarihi, 'gg.aa.yyyy' formatında (örn. '18.07.2025')
 * `fund_codes` (list | None): "Fon Kodu" sütununda tam eşleşme için kod listesi (opsiyonel)
 * `fund_title_contains` (list | None): "Fon Adı" sütununda kısmi arama için terim listesi (opsiyonel)
-* `lang` (str): "tr" veya "en" (varsayılan "tr")
-* `save_to_excel` (bool): True verilirse, Excel dosyasına kaydeder (varsayılan: False)
-* `wait_seconds` (int): Web işlemleri arası bekleme süresi (varsayılan: 3)
+* `lang` (str): "tr" veya "en" (varsayılan `"tr"`)
+* `save_to_excel` (bool): True verilirse, Excel dosyasına kaydeder (varsayılan `False`)
+* `wait_seconds` (int): Web işlemleri arası bekleme süresi (varsayılan `3`)
 
 Dönüş:
 
@@ -77,30 +81,71 @@ from tefasfon import fetch_tefas_data
 df = fetch_tefas_data(
     fund_type_code=0,
     tab_code=0,
-    start_date="17.08.2025",
-    end_date="18.07.2025",
-    lang="tr",
+    start_date="01.09.2025",
+    end_date="30.09.2025",
     save_to_excel=True
 )
 
 df_codes = fetch_tefas_data(
     fund_type_code=0,
     tab_code=0,
-    start_date="17.07.2025",
-    end_date="18.07.2025",
+    start_date="01.09.2025",
+    end_date="30.09.2025",
     fund_codes=["ABC", "XYZ"], # Fon kodu değerleri
-    lang="tr",
     save_to_excel=False
 )
 
 df_title = fetch_tefas_data(
     fund_type_code=0,
     tab_code=0,
-    start_date="17.07.2025",
-    end_date="18.07.2025",
+    start_date="01.09.2025",
+    end_date="30.09.2025",
     fund_title_contains=["Altın", "Teknoloji"], # Ünvan içinde geçen terimler
-    lang="tr",
     save_to_excel=False
+)
+```
+
+### `analyze_funds`
+
+`fetch_tefas_data()` ile elde edilen fiyat verisi üzerinden performans metrikleri hesaplar.
+
+Parametreler:
+
+* `df` (pd.DataFrame): `fetch_tefas_data()` çıktısı (Genel Bilgiler sekmesi)
+* `price_col` (str): Fiyat sütunu (varsayılan `"Fiyat"`)
+* `fund_code_col` (str): Fon kodu sütunu (varsayılan `"Fon Kodu"`)
+* `fund_title_col` (str): Fon adı sütunu (varsayılan `"Fon Adı"`)
+* `date_col` (str): Tarih sütunu (varsayılan `"Tarih"`)
+* `freq` (str): Getiri sıklığı. Desteklenen kısaltmalar:
+  * `"D"` (günlük), `"B"` (iş günü), `"W"` (haftalık), `"M"` (aylık), `"Q"` (çeyreklik), `"A"`/`"Y"` (yıllık)
+* `risk_free_annual` (float): Risksiz yıllık oran (örn. `0.10` = %10)
+* `periods_per_year` (int | None): Yıllık dönem sayısı; boş bırakılırsa frekansa göre otomatik hesaplanır.
+* `method` (str): "simple" veya "log" (varsayılan `"simple"`)
+* `drop_empty` (bool): Hatalı/eksik verili fonları dışarıda bırakır (varsayılan `True`)
+* `lang` (str): `"tr"` veya `"en"` (varsayılan `"tr"`)
+
+Dönüş:
+
+* `pandas.DataFrame`
+
+## Örnek Kullanım
+
+```python
+from tefasfon import fetch_tefas_data, analyze_funds
+
+df = fetch_tefas_data(
+    fund_type_code=0,
+    tab_code=0,
+    start_date="01.09.2025",
+    end_date="30.09.2025"
+)
+
+# İş günü frekansı + log getiri + %10 risksiz oran
+metrics = analyze_funds(
+    df,
+    freq="B",
+    method="log",
+    risk_free_annual=0.10
 )
 ```
 
@@ -112,6 +157,11 @@ df_title = fetch_tefas_data(
 * Herhangi bir sorun veya öneride lütfen GitHub reposundaki "Issue" bölümünden yeni bir konu açarak bildirim sağlayın: [GitHub Issues](https://github.com/urazakgul/tefasfon/issues)
 
 ## Sürüm Notları
+
+### v0.4.0 - 18/10/2025
+
+* `analyze_funds` fonksiyonu eklendi.
+* Minimize edilen tarayıcı penceresi artık gösterilmiyor.
 
 ### v0.3.0 - 15/10/2025
 
@@ -137,16 +187,20 @@ Bu proje MIT Lisansı altında lisanslanmıştır.
 
 ## Description
 
-`tefasfon` is a Python package that enables you to programmatically fetch investment fund and pension fund data published on the official TEFAS website. The library offers flexible data fetching by fund type and date range. All messages and errors are displayed in Turkish or English. The output is delivered as a ready-to-use pandas DataFrame and can optionally be saved as an Excel file.
+`tefasfon` is a Python library that allows fetching and analyzing investment and pension fund data published on the Turkey Electronic Fund Trading Platform (TEFAS) website.
+
+* Fetches data from the web by date range and fund type.
+* Calculates metrics such as cumulative return, annual return, annual volatility, and Sharpe ratio based on the fetched price data.
+* Supports Turkish/English messages, with outputs returned directly as a `pandas.DataFrame`.
 
 ## Features
 
-* Easily fetch TEFAS data for any desired date range and fund type.
-* Fetch either general fund information or portfolio breakdown (two separate tabs).
-* Errors and status messages are shown in Turkish or English.
-* Simple usage; output is directly returned as a `pandas.DataFrame`.
-* Optionally save the fetched data as an Excel file.
-* Uses Selenium for browser automation, ensuring access to up-to-date data from the web interface.
+* Fetches data for the selected date range and fund type.
+* "General Information" or "Portfolio Breakdown" tabs
+* Optional export to Excel
+* Turkish/English info and error messages
+* Performance analysis with simple or logarithmic returns
+* Live web data access via Selenium + ChromeDriver
 
 ## Installation
 
@@ -162,7 +216,7 @@ pip install tefasfon
 To install a specific version:
 
 ```bash
-pip install tefasfon==0.3.0
+pip install tefasfon==0.4.0
 ```
 
 To check the installed version:
@@ -192,9 +246,9 @@ Parameters:
 * `end_date` (str): End date, in 'dd.mm.yyyy' format (e.g. '18.07.2025')
 * `fund_codes` (list | None): List of codes for exact matching in the "Fund Code" column (optional)
 * `fund_title_contains` (list | None): List of terms for substring matching in the "Fund Title" column (optional)
-* `lang` (str): "tr" or "en" (default "tr")
-* `save_to_excel` (bool): If True, saves the result to an Excel file (default: False)
-* `wait_seconds` (int): Wait time between web actions (default: 3)
+* `lang` (str): "tr" or "en" (default `"tr"`)
+* `save_to_excel` (bool): If True, saves the result to an Excel file (default: `False`)
+* `wait_seconds` (int): Wait time between web actions (default: `3`)
 
 Returns:
 
@@ -208,8 +262,8 @@ from tefasfon import fetch_tefas_data
 df = fetch_tefas_data(
     fund_type_code=0,
     tab_code=0,
-    start_date="17.08.2025",
-    end_date="18.07.2025",
+    start_date="01.09.2025",
+    end_date="30.09.2025",
     lang="en",
     save_to_excel=True
 )
@@ -217,9 +271,9 @@ df = fetch_tefas_data(
 df_codes = fetch_tefas_data(
     fund_type_code=0,
     tab_code=0,
-    start_date="17.07.2025",
-    end_date="18.07.2025",
-    fund_codes=["ABC", "XYZ"], # Fund code values
+    start_date="01.09.2025",
+    end_date="30.09.2025",
+    fund_codes=["ABC", "XYZ"], # Exact fund codes
     lang="en",
     save_to_excel=False
 )
@@ -227,11 +281,57 @@ df_codes = fetch_tefas_data(
 df_title = fetch_tefas_data(
     fund_type_code=0,
     tab_code=0,
-    start_date="17.07.2025",
-    end_date="18.07.2025",
+    start_date="01.09.2025",
+    end_date="30.09.2025",
     fund_title_contains=["Gold", "Technology"], # Terms contained in the fund title
     lang="en",
     save_to_excel=False
+)
+```
+
+### `analyze_funds`
+
+Calculates performance metrics based on the price data fetched using `fetch_tefas_data()`.
+
+Parameters:
+
+* `df` (pd.DataFrame): Output of `fetch_tefas_data()` (General Information tab)
+* `price_col` (str): Price column (default `"Fiyat"`)
+* `fund_code_col` (str): Fund code column (default `"Fon Kodu"`)
+* `fund_title_col` (str): Fund name column (default `"Fon Adı"`)
+* `date_col` (str): Date column (default `"Tarih"`)
+* `freq` (str): Return frequency. Supported abbreviations:
+  * `"D"` (daily), `"B"` (business day), `"W"` (weekly), `"M"` (monthly), `"Q"` (quarterly), `"A"`/`"Y"` (annual / yearly)
+* `risk_free_annual` (float): Annual risk-free rate (e.g., `0.10` = %10)
+* `periods_per_year` (int | None): Number of periods per year; automatically inferred from frequency if left empty.
+* `method` (str): "simple" or "log" (default `"simple"`)
+* `drop_empty` (bool): Excludes funds with invalid/missing data (default `True`)
+* `lang` (str): "tr" or "en" (default `"tr"`)
+
+Returns:
+
+* `pandas.DataFrame`
+
+## Example
+
+```python
+from tefasfon import fetch_tefas_data, analyze_funds
+
+df = fetch_tefas_data(
+    fund_type_code=0,
+    tab_code=0,
+    start_date="01.09.2025",
+    end_date="30.09.2025",
+    lang="en"
+)
+
+# Business-day frequency + log returns + 10% risk-free rate
+metrics = analyze_funds(
+    df,
+    freq="B",
+    method="log",
+    risk_free_annual=0.10,
+    lang="en"
 )
 ```
 
@@ -243,6 +343,11 @@ df_title = fetch_tefas_data(
 * For any issues or suggestions, please open a new topic in the "Issue" section of the GitHub repository: [GitHub Issues](https://github.com/urazakgul/tefasfon/issues)
 
 ## Release Notes
+
+### v0.4.0 - 18/10/2025
+
+* Added the `analyze_funds` function.
+* The minimized browser window is no longer displayed.
 
 ### v0.3.0 - 15/10/2025
 
