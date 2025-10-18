@@ -4,6 +4,7 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import ElementClickInterceptedException, TimeoutException
 import time
 import pandas as pd
+import re
 from datetime import timedelta
 from io import StringIO
 from rich.console import Console
@@ -203,11 +204,16 @@ def fetch_tefas_data(
             possible_title_cols = [c for c in final_df.columns if ("fon adı" in c.lower()) or ("fon adi" in c.lower())]
             if possible_title_cols:
                 title_col = possible_title_cols[0]
+                s = final_df[title_col].astype(str).str.strip()
+
                 mask = pd.Series(False, index=final_df.index)
                 for term in fund_title_contains:
-                    term = (str(term) if term is not None else "").strip()
-                    if term:
-                        mask |= final_df[title_col].astype(str).str.contains(term, case=False, regex=False, na=False)
+                    t = (str(term) if term is not None else "").strip()
+                    if not t:
+                        continue
+                    pattern = fr"(?<!\w){re.escape(t)}(?!\w)"
+                    mask |= s.str.contains(pattern, case=False, regex=True, na=False)
+
                 final_df = final_df[mask]
 
         print_rich_panel(console, get_localized_message("rows_fetched", lang, final_df.shape[0]), lang, style="green")

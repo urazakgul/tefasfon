@@ -1,4 +1,4 @@
-# tefasfon v0.4.0
+# tefasfon v0.4.1
 
 ## Türkçe tercih edenler için:
 
@@ -35,7 +35,7 @@ pip install tefasfon
 Belirli bir versiyonu yüklemek için:
 
 ```bash
-pip install tefasfon==0.4.0
+pip install tefasfon==0.4.1
 ```
 
 Yüklü versiyonu görüntülemek için:
@@ -158,6 +158,10 @@ metrics = analyze_funds(
 
 ## Sürüm Notları
 
+### v0.4.1 - 18/10/2025
+
+* `fund_title_contains` artık yalnızca tam kelime eşleşmelerini döndürüyor.
+
 ### v0.4.0 - 18/10/2025
 
 * `analyze_funds` fonksiyonu eklendi.
@@ -216,7 +220,7 @@ pip install tefasfon
 To install a specific version:
 
 ```bash
-pip install tefasfon==0.4.0
+pip install tefasfon==0.4.1
 ```
 
 To check the installed version:
@@ -343,6 +347,10 @@ metrics = analyze_funds(
 * For any issues or suggestions, please open a new topic in the "Issue" section of the GitHub repository: [GitHub Issues](https://github.com/urazakgul/tefasfon/issues)
 
 ## Release Notes
+
+### v0.4.1 - 18/10/2025
+
+* `fund_title_contains` returns only exact word matches.
 
 ### v0.4.0 - 18/10/2025
 
