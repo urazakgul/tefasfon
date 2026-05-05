@@ -15,6 +15,9 @@ venv/
 ENV/
 env/
 
+# Test artifacts
+.pytest_cache/
+
 # Local IDE files
 .vscode/
 .idea/

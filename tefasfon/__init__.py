@@ -1,4 +1,4 @@
-from .data_fetcher import fetch_tefas_data
+from .getter import get_funds, get_portfolio, get_returns
 from .metrics import analyze_funds
 
-__all__ = ["fetch_tefas_data", "analyze_funds"]
+__all__ = ["get_funds", "get_portfolio", "get_returns", "analyze_funds"]
