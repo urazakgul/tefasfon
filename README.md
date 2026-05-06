@@ -103,6 +103,7 @@ Fetches general information by date range and fund type.
 | `kisiSayisi` | Number of investors |
 | `portfoyBuyukluk` | Portfolio size (TRY) |
 | `borsaBultenFiyat` | Exchange bulletin price |
+| `tefasDurum` | TEFAS subscription status (`"Açık"` = open, `"Kapalı"` = closed, `"Bilinmiyor"` = unknown) |
 
 **Example**
 
