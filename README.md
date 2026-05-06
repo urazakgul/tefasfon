@@ -1,4 +1,4 @@
-# tefasfon v1.0.0
+# tefasfon v1.1.0
 
 Fetches fund data from the TEFAS (Turkey Electronic Fund Trading Platform) website.
 
@@ -8,7 +8,71 @@ Fetches fund data from the TEFAS (Turkey Electronic Fund Trading Platform) websi
 pip install tefasfon
 ```
 
-## Functions
+Installing the package also registers the `tefasfon` command in your terminal.
+
+## Standalone Binary (no Python required)
+
+Pre-built executables are available on the [Releases](https://github.com/urazakgul/tefasfon/releases) page for Windows, Linux, and macOS. Download the file for your platform and run it directly without a Python installation.
+
+```bash
+# Windows
+tefasfon-windows.exe funds -t SEC -s 01.01.2025 -e 31.01.2025 -x
+
+# Linux / macOS
+chmod +x tefasfon-linux   # or tefasfon-macos
+./tefasfon-linux funds -t SEC -s 01.01.2025 -e 31.01.2025 -x
+```
+
+## CLI
+
+All four data types are available as subcommands.
+
+```
+tefasfon <command> [options]
+
+Commands:
+  funds       General fund information
+  portfolio   Portfolio breakdown (asset allocation)
+  returns     Return data
+
+Common options:
+  -t, --fund-type   SEC · PEN · ETF · RE · VC        (required)
+  -s, --start-date  DD.MM.YYYY                        (required)
+  -e, --end-date    DD.MM.YYYY                        (required)
+  -c, --fund-codes  CODE [CODE ...]                   filter by fund code(s)
+  -f, --fund-title-contains  KEYWORD [KEYWORD ...]   filter by fund title
+  -x, --save-to-excel                                 save result to .xlsx
+  -o, --output  csv | json                            print to stdout
+```
+
+**Examples**
+
+```bash
+# Save securities funds for April 2026 to Excel
+tefasfon funds -t SEC -s 01.04.2026 -e 30.04.2026 -x
+
+# Filter by fund code, output as CSV
+tefasfon funds -t PEN -s 01.04.2026 -e 30.04.2026 -c AEK AEY -o csv
+
+# Filter by title keyword, output as JSON
+tefasfon funds -t ETF -s 01.04.2026 -e 30.04.2026 -f ALTIN -o json
+
+# Return-based (standard periods)
+tefasfon returns -t SEC -b RB -x
+
+# Return-based (specific date range)
+tefasfon returns -t PEN -b RB -s 01.04.2026 -e 30.04.2026 -o csv
+
+# Size-based returns
+tefasfon returns -t RE -b SB -s 01.04.2026 -e 30.04.2026 -x
+
+# Pipe CSV output to a file
+tefasfon funds -t SEC -s 01.04.2026 -e 30.04.2026 -o csv > funds.csv
+```
+
+For `returns`, `--basis` (`-b`) is required: `RB` (return-based), `SB` (size-based), `MB` (management fee-based). `--start-date` and `--end-date` are optional for `RB` but required for `SB` and `MB`.
+
+## Python API
 
 ### `get_funds`
 
@@ -18,9 +82,9 @@ Fetches general information by date range and fund type.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `fund_type` | `str` | — | `"SEC"` Securities · `"PEN"` Pension · `"ETF"` Exchange-Traded Fund · `"RE"` Real Estate · `"VC"` Venture Capital |
-| `start_date` | `str` | — | `DD.MM.YYYY` |
-| `end_date` | `str` | — | `DD.MM.YYYY` |
+| `fund_type` | `str` | | `"SEC"` Securities · `"PEN"` Pension · `"ETF"` Exchange-Traded Fund · `"RE"` Real Estate · `"VC"` Venture Capital |
+| `start_date` | `str` | | `DD.MM.YYYY` |
+| `end_date` | `str` | | `DD.MM.YYYY` |
 | `fund_codes` | `list \| None` | `None` | Filter by exact fund code(s) |
 | `fund_title_contains` | `list \| None` | `None` | Filter by term(s) in fund name |
 | `save_to_excel` | `bool` | `False` | Save result to `.xlsx` |
@@ -76,9 +140,9 @@ Fetches portfolio breakdown by date range and fund type.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `fund_type` | `str` | — | `"SEC"` Securities · `"PEN"` Pension · `"ETF"` Exchange-Traded Fund · `"RE"` Real Estate · `"VC"` Venture Capital |
-| `start_date` | `str` | — | `DD.MM.YYYY` |
-| `end_date` | `str` | — | `DD.MM.YYYY` |
+| `fund_type` | `str` | | `"SEC"` Securities · `"PEN"` Pension · `"ETF"` Exchange-Traded Fund · `"RE"` Real Estate · `"VC"` Venture Capital |
+| `start_date` | `str` | | `DD.MM.YYYY` |
+| `end_date` | `str` | | `DD.MM.YYYY` |
 | `fund_codes` | `list \| None` | `None` | Filter by exact fund code(s) |
 | `fund_title_contains` | `list \| None` | `None` | Filter by term(s) in fund name |
 | `save_to_excel` | `bool` | `False` | Save result to `.xlsx` |
@@ -97,12 +161,12 @@ Fetches portfolio breakdown by date range and fund type.
 | `dt` | Government bonds (%) |
 | `hb` | Treasury bills (%) |
 | `vdm` | Time deposits (%) |
-| `vmtl` | Time deposits — TL (%) |
+| `vmtl` | Time deposits in TL (%) |
 | `tr` | Reverse repo (%) |
 | `byf` | ETFs (%) |
 | `yyf` | Foreign investment funds (%) |
 | `km` | Precious metals (%) |
-| `kkstl` | Lease certificates — TL (%) |
+| `kkstl` | Lease certificates in TL (%) |
 | `osks` | Private sector lease certificates (%) |
 
 > Other columns represent additional asset class breakdowns; `null` means no allocation.
@@ -129,17 +193,17 @@ Fetches fund return data by fund type and basis.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `fund_type` | `str` | — | `"SEC"` Securities · `"PEN"` Pension · `"ETF"` Exchange-Traded Fund · `"RE"` Real Estate · `"VC"` Venture Capital |
-| `basis` | `str` | — | `"RB"` Return-based · `"SB"` Size-based · `"MB"` Management fee-based |
-| `start_date` | `str \| None` | `None` | `DD.MM.YYYY` — optional for `"RB"`, required for `"SB"` and `"MB"` |
-| `end_date` | `str \| None` | `None` | `DD.MM.YYYY` — optional for `"RB"`, required for `"SB"` and `"MB"` |
+| `fund_type` | `str` | | `"SEC"` Securities · `"PEN"` Pension · `"ETF"` Exchange-Traded Fund · `"RE"` Real Estate · `"VC"` Venture Capital |
+| `basis` | `str` | | `"RB"` Return-based · `"SB"` Size-based · `"MB"` Management fee-based |
+| `start_date` | `str \| None` | `None` | `DD.MM.YYYY`, optional for `"RB"`, required for `"SB"` and `"MB"` |
+| `end_date` | `str \| None` | `None` | `DD.MM.YYYY`, optional for `"RB"`, required for `"SB"` and `"MB"` |
 | `fund_codes` | `list \| None` | `None` | Filter by exact fund code(s) |
 | `fund_title_contains` | `list \| None` | `None` | Filter by term(s) in fund name |
 | `save_to_excel` | `bool` | `False` | Save result to `.xlsx` |
 
 **Returns** `pandas.DataFrame`
 
-**Columns (RB — without date)**
+**Columns (RB, without date)**
 
 | Column | Description |
 |---|---|
@@ -154,7 +218,7 @@ Fetches fund return data by fund type and basis.
 | `getiri5y` | 5-year return (%) |
 | `riskDegeri` | Risk level |
 
-**Columns (RB — with date)**
+**Columns (RB, with date)**
 
 | Column | Description |
 |---|---|
@@ -188,25 +252,25 @@ Fetches fund return data by fund type and basis.
 | `fonTurKod` | Fund type code |
 | `kurucuKod` | Founder code |
 | `altbaslik1` | Label for `uygulananYu1Y` (API-provided field name) |
-| `uygulananYu1Y` | Applied management fee — 1 year (%) |
+| `uygulananYu1Y` | Applied management fee, 1 year (%) |
 | `altbaslik2` | Label for `fonIcTuzukYu1G` (API-provided field name) |
-| `fonIcTuzukYu1G` | Management fee per fund prospectus — annual (%) |
+| `fonIcTuzukYu1G` | Management fee per fund prospectus, annual (%) |
 | `yillikGetiri` | Annual return (%) |
 | `altbaslik3` | Label for `fonTopGiderKesoran` (API-provided field name) |
-| `fonTopGiderKesoran` | Total expense ratio — string, Turkish decimal format (e.g. `"1,65"`) |
+| `fonTopGiderKesoran` | Total expense ratio (string, Turkish decimal format, e.g. `"1,65"`) |
 
 **Example**
 
 ```python
 from tefasfon import get_returns
 
-# Return-based — standard periods
+# Return-based (standard periods)
 df = get_returns(
     fund_type="ETF",
     basis="RB",
 )
 
-# Return-based — specific date range
+# Return-based (specific date range)
 df = get_returns(
     fund_type="PEN",
     basis="RB",
@@ -241,7 +305,7 @@ Calculates performance metrics from a `get_funds()` DataFrame.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `df` | `pd.DataFrame` | — | Output of `get_funds()` |
+| `df` | `pd.DataFrame` | | Output of `get_funds()` |
 | `price_col` | `str` | `"fiyat"` | Price column |
 | `fund_code_col` | `str` | `"fonKodu"` | Fund code column |
 | `fund_title_col` | `str` | `"fonUnvan"` | Fund name column |
@@ -289,31 +353,37 @@ metrics = analyze_funds(
 
 ## Changelog
 
-### v1.0.0 — 04/05/2026
+### v1.1.0
+
+* Added CLI: all functions accessible from the terminal via the `tefasfon` command.
+* Added `--output csv` and `--output json` flags for stdout output and shell piping.
+* Added standalone pre-built binaries for Windows, Linux, and macOS (no Python required).
+
+### v1.0.0 (04/05/2026)
 
 * **No browser needed.** Google Chrome no longer has to be installed.
-* **Faster.** Data is fetched directly from the API — no page rendering.
+* **Faster.** Data is fetched directly from the API with no page rendering.
 * Function renamed from `fetch_tefas_data` to `get_funds`.
 * Added `get_portfolio` and `get_returns`.
 * `lang`, `headless`, and `wait_seconds` parameters removed.
 
-### v0.4.1 — 18/10/2025
+### v0.4.1 (18/10/2025)
 
 * `fund_title_contains` now matches whole words only.
 
-### v0.4.0 — 18/10/2025
+### v0.4.0 (18/10/2025)
 
 * Added `analyze_funds`.
 
-### v0.3.0 — 15/10/2025
+### v0.3.0 (15/10/2025)
 
 * Added `fund_codes` and `fund_title_contains` filters.
 
-### v0.2.0 — 05/09/2025
+### v0.2.0 (05/09/2025)
 
 * Returns an empty DataFrame instead of raising an error when no data is found.
 
-### v0.1.0 — 20/07/2025
+### v0.1.0 (20/07/2025)
 
 * First release.
 

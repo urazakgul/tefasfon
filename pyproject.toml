@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tefasfon"
-version = "1.0.0"
+version = "1.1.0"
 description = "Fetches fund data from the TEFAS website."
 readme = "README.md"
 license = { text = "MIT" }
@@ -21,6 +21,9 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
 ]
+
+[project.scripts]
+tefasfon = "tefasfon.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/urazakgul/tefasfon"

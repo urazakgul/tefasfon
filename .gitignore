@@ -21,3 +21,7 @@ env/
 # Local IDE files
 .vscode/
 .idea/
+
+# PyInstaller
+*.spec
+*.xlsx

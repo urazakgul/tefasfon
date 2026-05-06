@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            output_name: tefasfon-windows.exe
+          - os: ubuntu-latest
+            output_name: tefasfon-linux
+          - os: macos-latest
+            output_name: tefasfon-macos
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pyinstaller .
+
+      - name: Build binary
+        run: >
+          pyinstaller
+          --onefile
+          --name tefasfon
+          --collect-all curl_cffi
+          main.py
+
+      - name: Rename binary (Unix)
+        if: runner.os != 'Windows'
+        run: mv dist/tefasfon ${{ matrix.output_name }}
+
+      - name: Rename binary (Windows)
+        if: runner.os == 'Windows'
+        run: mv dist\tefasfon.exe ${{ matrix.output_name }}
+        shell: pwsh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.output_name }}
+          path: ${{ matrix.output_name }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            tefasfon-windows.exe
+            tefasfon-linux
+            tefasfon-macos
