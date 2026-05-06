@@ -242,6 +242,87 @@ def _chunked_get(fund_type: str, endpoint_key: str, start_date: str, end_date: s
     return final_df
 
 
+def _fetch_subscription_status(ft: str, start_iso: str, end_iso: str) -> dict:
+    console = Console()
+    fon_tipi = _FUND_TIPI[ft]
+    portal_url = _FUND_PORTAL[ft]
+    fund_url_param = _FUND_URL_PARAM[ft]
+    endpoint = _API_ENDPOINT["returns_mb"]
+
+    print_rich_panel(console, "Fetching subscription status from TEFAS...", style="yellow")
+
+    session = _new_session(portal_url, start_iso, end_iso, fund_url_param)
+
+    base_payload = {
+        "fonTipi": fon_tipi, "fonKodu": None, "aramaMetni": None,
+        "fonTurKod": None, "fonGrubu": None, "sfonTurKod": None,
+        "basTarih": start_iso.replace("-", ""), "bitTarih": end_iso.replace("-", ""),
+        "basSira": 1, "bitSira": _PAGE_SIZE,
+        "fonTurAciklama": None, "dil": "TR", "kurucuKod": None,
+    }
+
+    post_headers = {
+        "Content-Type": "application/json",
+        "Referer": f"{portal_url}?startDate={start_iso}&endDate={end_iso}",
+        "Origin": "https://www.tefas.gov.tr",
+    }
+
+    status_map = {}
+    bas_sira = 1
+    page = 1
+    total_pages = None
+
+    while True:
+        payload = {**base_payload, "basSira": bas_sira, "bitSira": bas_sira + _PAGE_SIZE - 1}
+
+        body = None
+        for attempt in range(_MAX_RETRIES):
+            try:
+                resp = session.post(endpoint, json=payload, headers=post_headers, timeout=30)
+                if resp.text.strip():
+                    try:
+                        body = resp.json()
+                        break
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+            if attempt < _MAX_RETRIES - 1:
+                time.sleep(_RETRY_DELAY)
+
+        if body is None:
+            break
+
+        if body.get("errorCode") or body.get("errorMessage"):
+            break
+
+        if total_pages is None:
+            total_pages = body.get("toplamSayfa") or body.get("totalPages") or 1
+
+        rows = None
+        for key in ("resultList", "data", "Data", "result", "Result", "rows", "items"):
+            if isinstance(body.get(key), list):
+                rows = body[key]
+                break
+        if rows is None:
+            rows = body if isinstance(body, list) else []
+
+        for row in rows:
+            code = row.get("fonKodu")
+            durum = row.get("tefasDurum")
+            if code is not None and durum is not None:
+                status_map[code] = "Açık" if durum else "Kapalı"
+
+        if page >= total_pages or len(rows) < _PAGE_SIZE:
+            break
+
+        bas_sira += _PAGE_SIZE
+        page += 1
+        time.sleep(_PAGE_DELAY)
+
+    return status_map
+
+
 def get_funds(
     fund_type: str,
     start_date: str,
@@ -250,8 +331,24 @@ def get_funds(
     fund_title_contains: list = None,
     save_to_excel: bool = False,
 ) -> pd.DataFrame:
-    return _chunked_get(fund_type, "general_information", start_date, end_date,
-                        fund_codes, fund_title_contains, save_to_excel, "general_information")
+    df = _chunked_get(fund_type, "general_information", start_date, end_date,
+                      fund_codes, fund_title_contains, save_to_excel, "general_information")
+
+    if df.empty:
+        return df
+
+    ft = _validate_fund_type(fund_type)
+    start_dt, end_dt = parse_and_validate_dates(start_date, end_date)
+    start_iso = start_dt.strftime("%Y-%m-%d")
+    end_iso = end_dt.strftime("%Y-%m-%d")
+
+    status_map = _fetch_subscription_status(ft, start_iso, end_iso)
+
+    code_cols = [c for c in df.columns if "fonkodu" in c.lower() or "fon_kodu" in c.lower()]
+    if code_cols:
+        df["tefasDurum"] = df[code_cols[0]].map(status_map).fillna("Bilinmiyor")
+
+    return df
 
 
 def get_portfolio(
