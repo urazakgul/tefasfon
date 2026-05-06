@@ -253,7 +253,7 @@ def _fetch_subscription_status(ft: str, start_iso: str, end_iso: str) -> dict:
 
     session = _new_session(portal_url, start_iso, end_iso, fund_url_param)
 
-    base_payload = {
+    payload = {
         "fonTipi": fon_tipi, "fonKodu": None, "aramaMetni": None,
         "fonTurKod": None, "fonGrubu": None, "sfonTurKod": None,
         "basTarih": start_iso.replace("-", ""), "bitTarih": end_iso.replace("-", ""),
@@ -267,58 +267,41 @@ def _fetch_subscription_status(ft: str, start_iso: str, end_iso: str) -> dict:
         "Origin": "https://www.tefas.gov.tr",
     }
 
+    body = None
+    for attempt in range(_MAX_RETRIES):
+        try:
+            resp = session.post(endpoint, json=payload, headers=post_headers, timeout=30)
+            if resp.text.strip():
+                try:
+                    body = resp.json()
+                    break
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        if attempt < _MAX_RETRIES - 1:
+            time.sleep(_RETRY_DELAY)
+
+    if body is None:
+        return {}
+
+    if body.get("errorCode") or body.get("errorMessage"):
+        return {}
+
+    rows = None
+    for key in ("resultList", "data", "Data", "result", "Result", "rows", "items"):
+        if isinstance(body.get(key), list):
+            rows = body[key]
+            break
+    if rows is None:
+        rows = body if isinstance(body, list) else []
+
     status_map = {}
-    bas_sira = 1
-    page = 1
-    total_pages = None
-
-    while True:
-        payload = {**base_payload, "basSira": bas_sira, "bitSira": bas_sira + _PAGE_SIZE - 1}
-
-        body = None
-        for attempt in range(_MAX_RETRIES):
-            try:
-                resp = session.post(endpoint, json=payload, headers=post_headers, timeout=30)
-                if resp.text.strip():
-                    try:
-                        body = resp.json()
-                        break
-                    except Exception:
-                        pass
-            except Exception:
-                pass
-            if attempt < _MAX_RETRIES - 1:
-                time.sleep(_RETRY_DELAY)
-
-        if body is None:
-            break
-
-        if body.get("errorCode") or body.get("errorMessage"):
-            break
-
-        if total_pages is None:
-            total_pages = body.get("toplamSayfa") or body.get("totalPages") or 1
-
-        rows = None
-        for key in ("resultList", "data", "Data", "result", "Result", "rows", "items"):
-            if isinstance(body.get(key), list):
-                rows = body[key]
-                break
-        if rows is None:
-            rows = body if isinstance(body, list) else []
-
-        for row in rows:
-            code = row.get("fonKodu")
-            durum = row.get("tefasDurum")
-            if code is not None and durum is not None:
-                status_map[code] = "Açık" if durum else "Kapalı"
-
-        if page >= total_pages or len(rows) < _PAGE_SIZE:
-            break
-
-        bas_sira += _PAGE_SIZE
-        page += 1
-        time.sleep(_PAGE_DELAY)
+    for row in rows:
+        code = row.get("fonKodu")
+        durum = row.get("tefasDurum")
+        if code is not None and durum is not None:
+            status_map[code] = "Açık" if durum else "Kapalı"
 
     return status_map
 
