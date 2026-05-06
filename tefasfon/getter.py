@@ -45,11 +45,10 @@ _FUND_URL_PARAM = {
     "VC": None,
 }
 
-_PAGE_SIZE = 1000
-_PAGE_DELAY = 2.0
+_PAGE_SIZE = 55000
 _RETRY_DELAY = 45.0
 _MAX_RETRIES = 3
-_CHUNK_DELAY = 30.0
+_CHUNK_DELAY = 2.0
 
 _CHROME_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -101,59 +100,39 @@ def _new_session(portal_url: str, start_iso: str, end_iso: str, fund_url_param: 
 def _get_all_pages(session: cr.Session, endpoint: str,
                    base_payload: dict, portal_url: str,
                    start_iso: str, end_iso: str) -> list:
-    all_rows = []
-    bas_sira = 1
-    total_pages = None
-    page = 1
     post_headers = {
         "Content-Type": "application/json",
         "Referer": f"{portal_url}?startDate={start_iso}&endDate={end_iso}",
         "Origin": "https://www.tefas.gov.tr",
     }
 
-    while True:
-        payload = {**base_payload, "basSira": bas_sira, "bitSira": bas_sira + _PAGE_SIZE - 1}
+    payload = {**base_payload, "basSira": 1, "bitSira": _PAGE_SIZE}
 
-        body = None
-        for attempt in range(_MAX_RETRIES):
-            try:
-                resp = session.post(endpoint, json=payload, headers=post_headers, timeout=30)
-                if resp.text.strip():
-                    try:
-                        body = resp.json()
-                        break
-                    except Exception:
-                        pass
-            except Exception:
-                pass
-            if attempt < _MAX_RETRIES - 1:
-                time.sleep(_RETRY_DELAY)
+    body = None
+    for attempt in range(_MAX_RETRIES):
+        try:
+            resp = session.post(endpoint, json=payload, headers=post_headers, timeout=120)
+            if resp.text.strip():
+                try:
+                    body = resp.json()
+                    break
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        if attempt < _MAX_RETRIES - 1:
+            time.sleep(_RETRY_DELAY)
 
-        if body is None:
-            break
-        if body.get("errorCode") or body.get("errorMessage"):
-            break
+    if body is None:
+        return []
+    if body.get("errorCode") or body.get("errorMessage"):
+        return []
 
-        if total_pages is None:
-            total_pages = body.get("toplamSayfa") or body.get("totalPages") or 1
+    for key in ("resultList", "data", "Data", "result", "Result", "rows", "items"):
+        if isinstance(body.get(key), list):
+            return body[key]
 
-        rows = None
-        for key in ("resultList", "data", "Data", "result", "Result", "rows", "items"):
-            if isinstance(body.get(key), list):
-                rows = body[key]
-                break
-        if rows is None:
-            rows = body if isinstance(body, list) else []
-
-        all_rows.extend(rows)
-        if page >= total_pages or len(rows) < _PAGE_SIZE:
-            break
-
-        bas_sira += _PAGE_SIZE
-        page += 1
-        time.sleep(_PAGE_DELAY)
-
-    return all_rows
+    return body if isinstance(body, list) else []
 
 
 def _apply_filters(df: pd.DataFrame, fund_codes: list, fund_title_contains: list) -> pd.DataFrame:
