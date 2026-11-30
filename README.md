@@ -329,6 +329,7 @@ Calculates performance metrics from a `get_funds()` DataFrame.
 | `Annualized Return` | Annualized return |
 | `Annualized Volatility` | Annualized standard deviation of returns |
 | `Sharpe Ratio` | Risk-adjusted return (annualized) |
+| `Max Drawdown` | Largest peak-to-trough decline over the period (e.g. `-0.25` = -25%) |
 
 **Example**
 

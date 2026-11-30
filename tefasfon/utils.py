@@ -17,6 +17,7 @@ METRIC_LABELS = {
     "annualized_return": "Annualized Return",
     "annualized_volatility": "Annualized Volatility",
     "sharpe_ratio": "Sharpe Ratio",
+    "max_drawdown": "Max Drawdown",
 }
 
 RET_NAME = "return"
