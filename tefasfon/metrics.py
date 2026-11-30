@@ -106,6 +106,20 @@ def annualized_volatility(
     return float(r.std(ddof=1) * np.sqrt(ppy))
 
 
+def max_drawdown(returns: pd.Series, method: str = "simple") -> float:
+    """Largest peak-to-trough decline of the cumulative value, as a negative fraction.
+
+    Returns 0.0 if the value never falls below a previous peak.
+    """
+    r = returns.dropna()
+    if r.empty:
+        return float("nan")
+    wealth = np.exp(r.cumsum()) if method.lower() == "log" else (1.0 + r).cumprod()
+    # Include the starting value so a fall on the first period counts.
+    wealth = pd.concat([pd.Series([1.0]), wealth.reset_index(drop=True)], ignore_index=True)
+    return float((wealth / wealth.cummax() - 1.0).min())
+
+
 def sharpe_ratio(
     returns: pd.Series,
     risk_free_annual: float = 0.0,
@@ -140,6 +154,7 @@ def compute_metrics(
         labels["annualized_return"]: annualized_return(rets, ppy, method=method, freq=freq),
         labels["annualized_volatility"]: annualized_volatility(rets, ppy, freq=freq),
         labels["sharpe_ratio"]: sharpe_ratio(rets, risk_free_annual, ppy, freq=freq, method=method),
+        labels["max_drawdown"]: max_drawdown(rets, method=method),
     }])
 
 
@@ -162,7 +177,7 @@ def analyze_funds(
         return pd.DataFrame(columns=[
             "Fund Code", "Fund Name",
             labels["obs"], labels["cumulative_return"], labels["annualized_return"],
-            labels["annualized_volatility"], labels["sharpe_ratio"],
+            labels["annualized_volatility"], labels["sharpe_ratio"], labels["max_drawdown"],
         ])
 
     work = df.dropna(subset=required).copy()
@@ -194,6 +209,7 @@ def analyze_funds(
                 labels["annualized_return"]: m[labels["annualized_return"]],
                 labels["annualized_volatility"]: m[labels["annualized_volatility"]],
                 labels["sharpe_ratio"]: m[labels["sharpe_ratio"]],
+                labels["max_drawdown"]: m[labels["max_drawdown"]],
             })
         except Exception:
             if not drop_empty:
@@ -205,6 +221,7 @@ def analyze_funds(
                     labels["annualized_return"]: None,
                     labels["annualized_volatility"]: None,
                     labels["sharpe_ratio"]: None,
+                    labels["max_drawdown"]: None,
                 })
 
     out = pd.DataFrame(out_rows)
